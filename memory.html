@@ -1,0 +1,125 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Memory Game</title>
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; background: #f4f4f4; }
+    #game { display: grid; grid-template-columns: repeat(4, 100px); gap: 10px; justify-content: center; margin-top: 20px; }
+    .card { width: 100px; height: 100px; background: #333; color: white; display: flex; justify-content: center; align-items: center; font-size: 24px; cursor: pointer; border-radius: 10px; }
+    .card.flipped { background: #fff; color: #333; cursor: default; }
+    #info { margin-top: 20px; }
+    .stars { color: gold; font-size: 22px; }
+  </style>
+</head>
+<body>
+
+<h1>Memory Game</h1>
+<div id="timer">Time: 05:00</div>
+<div id="game"></div>
+<div id="info">
+  <button id="submit">Submit</button>
+  <p id="moves">Moves: 0</p>
+  <p id="score"></p>
+  <p class="stars" id="rating"></p>
+</div>
+
+<script>
+const symbols = ["🍎","🍎","🍌","🍌","🍇","🍇","🍒","🍒",
+                 "🥝","🥝","🍍","🍍","🍓","🍓","🍉","🍉"];
+let gameGrid = symbols.sort(() => 0.5 - Math.random());
+const gameBoard = document.getElementById("game");
+let firstCard, secondCard;
+let lock = false;
+let moves = 0;
+let matchedPairs = 0;
+
+// Create cards
+gameGrid.forEach(symbol => {
+  const card = document.createElement("div");
+  card.classList.add("card");
+  card.dataset.symbol = symbol;
+  card.textContent = "?";
+  card.addEventListener("click", flipCard);
+  gameBoard.appendChild(card);
+});
+
+// Timer
+let timeLeft = 300; // 5 minutes
+const timerDisplay = document.getElementById("timer");
+let timer = setInterval(() => {
+  let min = Math.floor(timeLeft / 60);
+  let sec = timeLeft % 60;
+  timerDisplay.textContent = `Time: ${min.toString().padStart(2,"0")}:${sec.toString().padStart(2,"0")}`;
+  if (timeLeft <= 0) endGame();
+  timeLeft--;
+}, 1000);
+
+// Flip logic
+function flipCard() {
+  if (lock) return;
+  if (this === firstCard) return;
+
+  this.textContent = this.dataset.symbol;
+  this.classList.add("flipped");
+
+  if (!firstCard) {
+    firstCard = this;
+    return;
+  }
+
+  secondCard = this;
+  moves++;
+  document.getElementById("moves").textContent = `Moves: ${moves}`;
+
+  checkMatch();
+}
+
+function checkMatch() {
+  if (firstCard.dataset.symbol === secondCard.dataset.symbol) {
+    matchedPairs++;
+    resetTurn();
+    if (matchedPairs === symbols.length / 2) {
+      endGame();
+    }
+  } else {
+    lock = true;
+    setTimeout(() => {
+      firstCard.textContent = "?";
+      secondCard.textContent = "?";
+      firstCard.classList.remove("flipped");
+      secondCard.classList.remove("flipped");
+      resetTurn();
+    }, 800);
+  }
+}
+
+function resetTurn() {
+  [firstCard, secondCard] = [null, null];
+  lock = false;
+}
+
+// End game
+function endGame() {
+  clearInterval(timer);
+  document.querySelectorAll(".card").forEach(c => c.removeEventListener("click", flipCard));
+
+  const score = matchedPairs * 10;
+  document.getElementById("score").textContent = `Score: ${score}`;
+
+  // Rating calculation
+  const minMoves = symbols.length / 2; // best case
+  let stars = 5 - Math.floor((moves - minMoves) / 2);
+  if (stars < 1) stars = 1;
+
+  document.getElementById("rating").textContent = "⭐".repeat(stars);
+}
+
+// Submit button
+document.getElementById("submit").addEventListener("click", endGame);
+
+</script>
+</body>
+</html> 
+
+
